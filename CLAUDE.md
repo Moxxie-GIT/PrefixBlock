@@ -36,16 +36,32 @@ export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"
 ./gradlew test                   # tous les tests JVM (:core:rules + :app)
 ./gradlew :core:rules:test       # moteur de règles seul (rapide)
 ./gradlew lintDebug              # rapport : app/build/reports/lint-results-debug.txt
+./gradlew assembleRelease        # release R8 signée : app/build/outputs/apk/release/app-release.apk
 ADB="$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
 "$ADB" install -r app/build/outputs/apk/debug/app-debug.apk
 "$ADB" logcat -s PrefixBlockScreening PrefixBlockDebug   # décisions du filtrage (debug, sans numéro)
 ```
 
+**Deux applications distinctes** :
+- **Version finale** : `fr.moxxie.prefixblock` (« PrefixBlock »). C'est celle du téléphone de
+  l'utilisateur, avec ses données réelles. Elle est signée avec la clé de release, est non
+  débogable et ne journalise rien.
+  - Pour la mettre à jour : `"$ADB" install -r app/build/outputs/apk/release/app-release.apk`.
+  - **Ne jamais la désinstaller sans accord** : la désinstallation efface les règles et
+    l'historique de l'utilisateur.
+- **Version de test** : `fr.moxxie.prefixblock.debug` (« PrefixBlock (test) »). Elle a ses
+  propres données. Pour qu'elle filtre, il faut lui donner le rôle à la place de la version
+  finale, puis rendre le rôle ensuite.
+- **Clé de signature** : `C:\Users\burea\.prefixblock-signing\prefixblock-release.jks`.
+  - Son mot de passe est **uniquement** dans `~/.gradle/gradle.properties` (propriétés
+    `prefixblock.signing.*`). Ne jamais l'afficher ni le commiter.
+  - Sans cette clé, la version installée ne peut plus être mise à jour.
+
 Commandes de test sur appareil (**version debug uniquement**, `app/src/debug/`, réservées à adb par la
 permission `DUMP`). Le résultat s'affiche dans `data="…"` :
 
 ```bash
-R="-n fr.moxxie.prefixblock/.debug.DebugCommandReceiver -a fr.moxxie.prefixblock.debug"
+R="-n fr.moxxie.prefixblock.debug/fr.moxxie.prefixblock.debug.DebugCommandReceiver -a fr.moxxie.prefixblock.debug"
 MSYS_NO_PATHCONV=1 "$ADB" shell "am broadcast $R.SCREEN --es number '00870773111632'"  # décision simulée
 "$ADB" shell am broadcast $R.LIST_RULES
 "$ADB" shell am broadcast $R.ADD_RULE --es list BLACKLIST --es type NUMBER --es pattern +590690123456
@@ -249,7 +265,7 @@ Exemple : avec +1 en liste blanche et +1876 en liste noire, +1 876 … est bloqu
 | 3. Filtrage | `CallScreeningService`, manifeste, demande du rôle, rejet, **test réel sur appareil** | **Terminée** : 89 tests, lint OK ; sur le S26 Ultra (2026-11-24), vrai appel rejeté sans sonnerie (l'appelant entend une sonnerie puis « occupé ») et appel autorisé qui sonne normalement |
 | 4. Interface complète | Accueil, gestion des règles, historique, paramètres, export/import | **Terminée** : 127 tests, lint OK. Vérifiée sur le S26 Ultra (2026-11-24) : éditeur (validation, pays couverts, ajout/modification/suppression), historique (recherche, filtre, autorisation directe), export/import, couleurs dynamiques |
 | 5. Détection | Répétitions, campagnes, statistiques, mode observation | **Terminée** : 164 tests, lint OK. Vérifiée sur le S26 Ultra (2026-12-02) : migration v1 → v2 sans perte, 3 types d'alerte (campagne simulée), règle créée depuis une alerte, alerte ignorée, sensibilité, carte d'accueil. Vrai appel inconnu observé. Un vrai Wangiri +870 a été bloqué le 2026-12-01 |
-| 6. Finalisation | Tests, corrections, R8, optimisation, APK de release signé | À faire |
+| 6. Finalisation | Tests, corrections, R8, optimisation, APK de release signé | **Terminée** (2026-12-02) : R8 (3,5 Mo au lieu de 36,7 Mo), APK 1.0.0 signé (v2, RSA 4096), 164 tests, lint debug et release OK, README. Sur le S26 Ultra : version finale installée à neuf, rôle accordé, éditeur et normalisation vérifiés ; appel bloqué confirmé par l'utilisateur seulement (téléphone débranché avant la lecture du journal Telecom) ; mode observation en release pas encore testé sur un vrai appel |
 
 Un commit par phase validée (demande de l'utilisateur).
 

@@ -23,15 +23,39 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
+    }
+
+    // Clé de signature de la version finale : jamais dans le dépôt. Les quatre propriétés
+    // `prefixblock.signing.*` viennent de ~/.gradle/gradle.properties (voir CLAUDE.md §2).
+    // Sans elles, la release est produite non signée.
+    val releaseSigning = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+        .associateWith { providers.gradleProperty("prefixblock.signing.$it").orNull }
+        .takeIf { properties -> properties.values.all { !it.isNullOrBlank() } }
+    signingConfigs {
+        if (releaseSigning != null) {
+            create("release") {
+                storeFile = file(releaseSigning.getValue("storeFile")!!)
+                storePassword = releaseSigning.getValue("storePassword")
+                keyAlias = releaseSigning.getValue("keyAlias")
+                keyPassword = releaseSigning.getValue("keyPassword")
+            }
+        }
     }
 
     buildTypes {
+        debug {
+            // Version de test installable à côté de la version finale (données séparées).
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
-            // R8 sera activé et validé en phase 6 (règles de conservation Hilt / Room / serialization).
-            optimization {
-                enable = false
-            }
+            // R8 : réduction, optimisation et obfuscation du code, retrait des ressources inutilisées.
+            // (Le bloc `optimization {}` d'AGP 9 est encore expérimental : on garde le DSL stable.)
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
