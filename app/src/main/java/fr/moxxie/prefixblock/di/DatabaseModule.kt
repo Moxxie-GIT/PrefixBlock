@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import fr.moxxie.prefixblock.data.db.BlockedCallDao
 import fr.moxxie.prefixblock.data.db.DefaultRulesCallback
+import fr.moxxie.prefixblock.data.db.ObservedCallDao
 import fr.moxxie.prefixblock.data.db.PrefixBlockDatabase
 import fr.moxxie.prefixblock.data.db.RuleDao
 import javax.inject.Singleton
@@ -29,4 +30,7 @@ object DatabaseModule {
 
     @Provides
     fun provideBlockedCallDao(database: PrefixBlockDatabase): BlockedCallDao = database.blockedCallDao()
+
+    @Provides
+    fun provideObservedCallDao(database: PrefixBlockDatabase): ObservedCallDao = database.observedCallDao()
 }

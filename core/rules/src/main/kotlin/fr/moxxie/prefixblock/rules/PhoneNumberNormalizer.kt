@@ -111,6 +111,25 @@ class PhoneNumberNormalizer {
     }
 
     /**
+     * Région ISO 3166-1 d'un numéro international (`+18765550123` → `JM`, `"001"` pour un
+     * service non géographique), ou `null` si elle ne peut pas être déterminée.
+     */
+    fun regionOf(international: String): String? {
+        if (!international.startsWith('+')) return null
+        val parsed = parseOrNull(international, UNKNOWN_REGION) ?: return null
+        return util.getRegionCodeForNumber(parsed)
+            ?: util.getRegionCodeForCountryCode(parsed.countryCode).takeIf { it != UNKNOWN_REGION }
+    }
+
+    /** Région principale d'un indicatif (`44` → `GB`, `870` → `001`), ou `null` s'il est inconnu. */
+    fun mainRegionForCountryCode(countryCode: Int): String? =
+        util.getRegionCodeForCountryCode(countryCode).takeIf { it != UNKNOWN_REGION }
+
+    /** Indicatif pays d'une région ISO 3166-1 (`"gp"` → 590), ou `null` si elle est inconnue. */
+    fun countryCodeForRegion(region: String?): Int? =
+        region?.uppercase(Locale.ROOT)?.let { util.getCountryCodeForRegion(it) }?.takeIf { it != 0 }
+
+    /**
      * Forme lisible d'un numéro international (`+870773111632` → `+870 773 111 632`), pour
      * l'affichage uniquement. Renvoie [international] tel quel s'il n'est pas interprétable.
      */

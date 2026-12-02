@@ -3,6 +3,7 @@ package fr.moxxie.prefixblock.ui.dashboard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import fr.moxxie.prefixblock.data.detection.SignalRepository
 import fr.moxxie.prefixblock.data.history.BlockedCallRepository
 import fr.moxxie.prefixblock.data.role.CallScreeningRoleRepository
 import fr.moxxie.prefixblock.di.UiLocale
@@ -28,6 +29,8 @@ data class DashboardUiState(
     val blockedThisWeek: Int = 0,
     val blockedThisMonth: Int = 0,
     val recentCalls: List<DisplayedCall> = emptyList(),
+    /** Alertes de détection actives (« derniers appels suspects »). */
+    val activeAlerts: Int = 0,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -35,6 +38,7 @@ data class DashboardUiState(
 class DashboardViewModel @Inject constructor(
     private val roleRepository: CallScreeningRoleRepository,
     blockedCalls: BlockedCallRepository,
+    signals: SignalRepository,
     normalizer: PhoneNumberNormalizer,
     private val clock: Clock,
     @UiLocale private val locale: Locale,
@@ -55,13 +59,15 @@ class DashboardViewModel @Inject constructor(
         protectionActive,
         counts,
         blockedCalls.observeRecent(RECENT_CALLS_LIMIT).map { calls -> calls.map { it.displayed(normalizer) } },
-    ) { active, count, recent ->
+        signals.observeActive().map { it.size },
+    ) { active, count, recent, alerts ->
         DashboardUiState(
             protectionActive = active,
             blockedToday = count.today,
             blockedThisWeek = count.week,
             blockedThisMonth = count.month,
             recentCalls = recent,
+            activeAlerts = alerts,
         )
     }.stateIn(
         scope = viewModelScope,

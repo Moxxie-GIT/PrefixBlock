@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.moxxie.prefixblock.R
+import fr.moxxie.prefixblock.data.rules.RuleDraft
 import fr.moxxie.prefixblock.rules.PatternError
 import fr.moxxie.prefixblock.rules.PatternValidation
 import fr.moxxie.prefixblock.rules.PrefixCoverage
@@ -59,9 +60,10 @@ import fr.moxxie.prefixblock.ui.theme.PrefixBlockTheme
 fun RuleEditorScreen(
     ruleId: Long?,
     list: RuleList,
+    prefill: RuleDraft?,
     onClose: () -> Unit,
     viewModel: RuleEditorViewModel = hiltViewModel<RuleEditorViewModel, RuleEditorViewModel.Factory>(
-        creationCallback = { factory -> factory.create(ruleId, list) },
+        creationCallback = { factory -> factory.create(ruleId, list, prefill) },
     ),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()

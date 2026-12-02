@@ -26,6 +26,12 @@
     <string name="dashboard_recent_calls_empty">Aucun appel rejeté pour le moment.</string>
     <!-- %1$s : motif de la règle (ex. +870) ; %2$s : type de règle (ex. Préfixe). -->
     <string name="dashboard_recent_call_rule">Règle %1$s · %2$s</string>
+    <plurals name="dashboard_alerts">
+        <item quantity="one">%d comportement suspect détecté</item>
+        <item quantity="many">%d comportements suspects détectés</item>
+        <item quantity="other">%d comportements suspects détectés</item>
+    </plurals>
+    <string name="dashboard_alerts_body">Voir la détection</string>
     <string name="dashboard_quick_access">Accès rapide</string>
     <string name="dashboard_blacklist_shortcut_body">Préfixes et numéros rejetés</string>
     <string name="dashboard_whitelist_shortcut_body">Numéros et préfixes toujours autorisés</string>
@@ -123,9 +129,59 @@
 
     <!-- Détection -->
     <string name="detection_observation_title">Mode observation</string>
-    <string name="detection_observation_body">La détection signale les comportements suspects mais ne bloque jamais un appel d\'elle-même. C\'est vous qui décidez de créer une règle.</string>
-    <string name="detection_empty_title">Aucune campagne détectée</string>
-    <string name="detection_empty_body">Les séries d\'appels suspects (numéros proches, appels courts et répétés) seront signalées ici.</string>
+    <string name="detection_observation_body">PrefixBlock note les appels inconnus qui ont sonné (numéro et date, gardés 7 jours, uniquement sur ce téléphone) pour repérer les campagnes. La détection signale ; elle ne bloque jamais seule : c\'est vous qui créez la règle.</string>
+    <string name="detection_observation_switch">Observer les appels inconnus</string>
+    <plurals name="detection_observed_calls">
+        <item quantity="one">%d appel inconnu a sonné ces 7 derniers jours.</item>
+        <item quantity="many">%d appels inconnus ont sonné ces 7 derniers jours.</item>
+        <item quantity="other">%d appels inconnus ont sonné ces 7 derniers jours.</item>
+    </plurals>
+    <string name="detection_observation_off">Observation désactivée : aucun nouvel appel n\'est noté.</string>
+    <string name="detection_limit">La durée des appels n\'est pas prise en compte : il faudrait lire le journal d\'appels, ce que PrefixBlock ne fait pas.</string>
+    <string name="detection_section_alerts">Alertes</string>
+    <string name="detection_empty_title">Aucun comportement suspect</string>
+    <string name="detection_empty_body">Les appels répétés, les numéros qui se suivent et les rafales d\'appels d\'une même origine étrangère seront signalés ici.</string>
+    <string name="detection_signal_repeated_title">Appels répétés</string>
+    <string name="detection_signal_sequence_title">Numéros qui se suivent</string>
+    <string name="detection_signal_burst_title">Nombreux appels d\'une même origine</string>
+    <!-- %1$s : numéro ; %2$d : nombre d'appels (2 ou plus). -->
+    <string name="detection_signal_repeated_body">%1$s a appelé %2$d fois.</string>
+    <!-- %1$d : nombre de numéros (2 ou plus) ; %2$s : début commun. -->
+    <string name="detection_signal_sequence_body">%1$d numéros différents commençant par %2$s.</string>
+    <!-- %1$d : nombre de numéros ; %2$s : indicatif ; %3$s : pays ou territoire. -->
+    <string name="detection_signal_burst_body">%1$d numéros différents de l\'indicatif %2$s (%3$s).</string>
+    <string name="detection_signal_burst_non_geo">service international</string>
+    <string name="detection_signal_burst_warning">Bloquer toute cette origine rejetterait aussi ses appels légitimes.</string>
+    <!-- %1$s : date et heure. -->
+    <string name="detection_signal_last_call">Dernier appel : %1$s</string>
+    <plurals name="detection_signal_more_numbers">
+        <item quantity="one">et %d autre numéro</item>
+        <item quantity="many">et %d autres numéros</item>
+        <item quantity="other">et %d autres numéros</item>
+    </plurals>
+    <string name="detection_signal_create_rule">Créer une règle</string>
+    <string name="detection_signal_dismiss">Ignorer</string>
+    <string name="detection_rule_label_repeated">Détection : appels répétés</string>
+    <string name="detection_rule_label_sequence">Détection : numéros qui se suivent</string>
+    <!-- %1$s : origine (ex. Jamaïque). -->
+    <string name="detection_rule_label_burst">Détection : appels de %1$s</string>
+    <string name="detection_section_stats">Statistiques</string>
+    <string name="detection_top_blocked">Règles qui ont rejeté le plus d\'appels (30 jours)</string>
+    <plurals name="detection_blocked_count">
+        <item quantity="one">%d appel</item>
+        <item quantity="many">%d appels</item>
+        <item quantity="other">%d appels</item>
+    </plurals>
+    <string name="detection_top_blocked_empty">Aucun appel rejeté ces 30 derniers jours.</string>
+    <string name="detection_section_settings">Paramètres de détection</string>
+    <string name="detection_sensitivity_cautious">Prudente</string>
+    <string name="detection_sensitivity_normal">Normale</string>
+    <string name="detection_sensitivity_sensitive">Sensible</string>
+    <!-- %1$d, %2$d, %3$d : seuils de la sensibilité choisie. -->
+    <string name="detection_sensitivity_body">Alerte à partir de %1$d appels du même numéro, %2$d numéros qui se suivent ou %3$d numéros d\'une même origine étrangère, sur 7 jours.</string>
+    <string name="detection_clear">Effacer les appels observés</string>
+    <string name="detection_clear_body">Les alertes disparaissent ; les règles et l\'historique des appels bloqués ne changent pas.</string>
+    <string name="detection_clear_confirm_title">Effacer les appels observés ?</string>
 
     <!-- Paramètres -->
     <string name="settings_section_protection">Protection</string>

@@ -61,6 +61,30 @@ class PrefixCoverageTest {
     }
 
     @Test
+    fun `region of a number distinguishes north american countries`() {
+        assertEquals("JM", normalizer.regionOf("+18762345678"))
+        assertEquals("GB", normalizer.regionOf("+447400123456"))
+        assertEquals("001", normalizer.regionOf("+870773111632"))
+        assertNull(normalizer.regionOf("0690123456"))
+    }
+
+    @Test
+    fun `main region of a country code`() {
+        assertEquals("GB", normalizer.mainRegionForCountryCode(44))
+        assertEquals("US", normalizer.mainRegionForCountryCode(1))
+        assertEquals("001", normalizer.mainRegionForCountryCode(870))
+        assertNull(normalizer.mainRegionForCountryCode(999))
+    }
+
+    @Test
+    fun `country code of the network region`() {
+        assertEquals(590, normalizer.countryCodeForRegion("gp"))
+        assertEquals(1, normalizer.countryCodeForRegion("JM"))
+        assertNull(normalizer.countryCodeForRegion("zz"))
+        assertNull(normalizer.countryCodeForRegion(null))
+    }
+
+    @Test
     fun `display formatting leaves unknown input unchanged`() {
         assertEquals("0612", normalizer.formatForDisplay("0612"))
         assertEquals("+999", normalizer.formatForDisplay("+999"))

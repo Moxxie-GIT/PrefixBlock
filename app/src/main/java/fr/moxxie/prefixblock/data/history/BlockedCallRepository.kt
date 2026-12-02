@@ -3,6 +3,7 @@ package fr.moxxie.prefixblock.data.history
 import android.database.sqlite.SQLiteConstraintException
 import fr.moxxie.prefixblock.data.db.BlockedCallDao
 import fr.moxxie.prefixblock.data.db.BlockedCallEntity
+import fr.moxxie.prefixblock.data.db.PatternCount
 import fr.moxxie.prefixblock.rules.NormalizedNumber
 import fr.moxxie.prefixblock.rules.Rule
 import fr.moxxie.prefixblock.rules.RuleType
@@ -39,6 +40,9 @@ interface BlockedCallRepository {
     fun observe(sinceMillis: Long, numberDigits: String): Flow<List<BlockedCall>>
     suspend fun delete(id: Long)
     suspend fun deleteAll()
+
+    /** Règles qui ont rejeté le plus d'appels depuis [sinceMillis]. */
+    fun observeTopPatterns(sinceMillis: Long, limit: Int): Flow<List<PatternCount>>
 }
 
 @Singleton
@@ -75,6 +79,9 @@ class RoomBlockedCallRepository @Inject constructor(
     override suspend fun delete(id: Long) = dao.deleteById(id)
 
     override suspend fun deleteAll() = dao.deleteAll()
+
+    override fun observeTopPatterns(sinceMillis: Long, limit: Int): Flow<List<PatternCount>> =
+        dao.observeTopPatterns(sinceMillis, limit)
 }
 
 private fun BlockedCallEntity.toDomain() = BlockedCall(

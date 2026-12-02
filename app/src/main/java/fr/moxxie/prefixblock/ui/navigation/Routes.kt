@@ -14,9 +14,16 @@ data class RulesRoute(val showWhitelist: Boolean = false)
 /**
  * Éditeur de règle (écran plein, hors barre de navigation).
  * @param ruleId règle à modifier, ou [NEW_RULE] pour en créer une dans la liste indiquée.
+ * @param prefillType nom d'un `RuleType` : nouvelle règle pré-remplie (proposition de la détection).
  */
 @Serializable
-data class RuleEditorRoute(val ruleId: Long = NEW_RULE, val whitelist: Boolean = false) {
+data class RuleEditorRoute(
+    val ruleId: Long = NEW_RULE,
+    val whitelist: Boolean = false,
+    val prefillType: String? = null,
+    val prefillPattern: String? = null,
+    val prefillLabel: String? = null,
+) {
     companion object {
         const val NEW_RULE = 0L
     }

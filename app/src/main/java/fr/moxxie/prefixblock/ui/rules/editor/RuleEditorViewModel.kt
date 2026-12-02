@@ -53,16 +53,25 @@ data class RuleEditorUiState(
 class RuleEditorViewModel @AssistedInject constructor(
     @Assisted ruleId: Long?,
     @Assisted list: RuleList,
+    @Assisted prefill: RuleDraft?,
     private val repository: RuleRepository,
     private val normalizer: PhoneNumberNormalizer,
 ) : ViewModel() {
 
     @AssistedFactory
     interface Factory {
-        fun create(ruleId: Long?, list: RuleList): RuleEditorViewModel
+        fun create(ruleId: Long?, list: RuleList, prefill: RuleDraft?): RuleEditorViewModel
     }
 
-    private val _uiState = MutableStateFlow(RuleEditorUiState(list = list, ruleId = ruleId, loading = ruleId != null))
+    private val _uiState = MutableStateFlow(
+        RuleEditorUiState(list = list, ruleId = ruleId, loading = ruleId != null).let { initial ->
+            if (ruleId == null && prefill != null) {
+                initial.copy(type = prefill.type, input = prefill.input, label = prefill.label.orEmpty()).validated()
+            } else {
+                initial
+            }
+        },
+    )
     val uiState: StateFlow<RuleEditorUiState> = _uiState.asStateFlow()
 
     init {

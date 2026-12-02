@@ -2,6 +2,7 @@ package fr.moxxie.prefixblock.data.history
 
 import fr.moxxie.prefixblock.data.db.BlockedCallDao
 import fr.moxxie.prefixblock.data.db.BlockedCallEntity
+import fr.moxxie.prefixblock.data.db.PatternCount
 import fr.moxxie.prefixblock.rules.NormalizedNumber
 import fr.moxxie.prefixblock.rules.Rule
 import fr.moxxie.prefixblock.rules.RuleList
@@ -24,6 +25,7 @@ class RoomBlockedCallRepositoryTest {
         override fun observeRecent(limit: Int): Flow<List<BlockedCallEntity>> = emptyFlow()
         override fun observeFiltered(since: Long, digits: String): Flow<List<BlockedCallEntity>> = emptyFlow()
         override fun observeCountSince(since: Long): Flow<Int> = emptyFlow()
+        override fun observeTopPatterns(since: Long, limit: Int): Flow<List<PatternCount>> = emptyFlow()
         override suspend fun deleteById(id: Long) = Unit
         override suspend fun deleteAll() = Unit
     }

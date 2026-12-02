@@ -41,6 +41,7 @@ class CallScreener @Inject constructor(
             is Decision.Allow -> ScreeningVerdict.Allow(
                 reason = if (decision.rule != null) AllowReason.WHITELISTED else AllowReason.NO_MATCH,
                 rule = decision.rule,
+                number = number,
             )
         }
     }

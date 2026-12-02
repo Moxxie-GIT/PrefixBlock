@@ -26,6 +26,7 @@ class PrefixBlockScreeningService : CallScreeningService() {
 
     @Inject lateinit var screener: CallScreener
     @Inject lateinit var blockedCalls: BlockedCallRepository
+    @Inject lateinit var observer: CallObserver
     @Inject @ApplicationScope lateinit var appScope: CoroutineScope
 
     override fun onScreenCall(callDetails: Call.Details) {
@@ -55,13 +56,15 @@ class PrefixBlockScreeningService : CallScreeningService() {
             val elapsed = SystemClock.elapsedRealtime() - startedAt
             Log.d(TAG, "${verdict.describe()} en $elapsed ms")
         }
-        if (verdict is ScreeningVerdict.Block) {
-            appScope.launch {
-                try {
-                    blockedCalls.record(verdict.number, verdict.rule)
-                } catch (e: Exception) {
-                    Log.w(TAG, "Appel rejeté non enregistré dans l'historique", e)
+        // Après la réponse : l'historique et l'observation ne retardent jamais la sonnerie.
+        appScope.launch {
+            try {
+                when (verdict) {
+                    is ScreeningVerdict.Block -> blockedCalls.record(verdict.number, verdict.rule)
+                    is ScreeningVerdict.Allow -> observer.onVerdict(verdict)
                 }
+            } catch (e: Exception) {
+                Log.w(TAG, "Appel non enregistré (historique ou observation)", e)
             }
         }
     }

@@ -1,10 +1,13 @@
 package fr.moxxie.prefixblock.ui.dashboard
 
+import fr.moxxie.prefixblock.data.detection.FakeSignalRepository
 import fr.moxxie.prefixblock.data.history.BlockedCall
 import fr.moxxie.prefixblock.data.history.FakeBlockedCallRepository
 import fr.moxxie.prefixblock.data.role.CallScreeningRoleRepository
 import fr.moxxie.prefixblock.rules.PhoneNumberNormalizer
 import fr.moxxie.prefixblock.rules.RuleType
+import fr.moxxie.prefixblock.rules.detection.Signal
+import fr.moxxie.prefixblock.rules.detection.SignalType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -34,6 +37,7 @@ class DashboardViewModelTest {
     // Mardi 24 novembre 2026 : le lundi 23 est dans la semaine quelle que soit la langue du test.
     private val clock = Clock.fixed(Instant.parse("2026-11-24T12:00:00Z"), ZoneOffset.UTC)
     private val history = FakeBlockedCallRepository()
+    private val signals = FakeSignalRepository()
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -42,7 +46,7 @@ class DashboardViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.viewModel(role: CallScreeningRoleRepository) =
-        DashboardViewModel(role, history, PhoneNumberNormalizer(), clock, Locale.FRANCE).also { vm ->
+        DashboardViewModel(role, history, signals, PhoneNumberNormalizer(), clock, Locale.FRANCE).also { vm ->
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         }
 
@@ -102,6 +106,18 @@ class DashboardViewModelTest {
 
         assertEquals(1, viewModel.uiState.value.blockedToday)
         assertEquals("+870 773 111 632", viewModel.uiState.value.recentCalls.single().displayNumber)
+    }
+
+    @Test
+    fun `detection alerts are counted on the dashboard`() = runTest {
+        val viewModel = viewModel(FakeRoleRepository(held = true))
+        assertEquals(0, viewModel.uiState.value.activeAlerts)
+
+        signals.signals.value = listOf(
+            Signal(SignalType.REPEATED_NUMBER, "+447911123456", 44, listOf("+447911123456"), 3, 0, 1),
+        )
+
+        assertEquals(1, viewModel.uiState.value.activeAlerts)
     }
 
     @Test

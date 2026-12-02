@@ -11,10 +11,12 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import fr.moxxie.prefixblock.data.rules.RuleDraft
+import fr.moxxie.prefixblock.rules.RuleList
+import fr.moxxie.prefixblock.rules.RuleType
 import fr.moxxie.prefixblock.ui.dashboard.DashboardScreen
 import fr.moxxie.prefixblock.ui.detection.DetectionScreen
 import fr.moxxie.prefixblock.ui.history.HistoryScreen
-import fr.moxxie.prefixblock.rules.RuleList
 import fr.moxxie.prefixblock.ui.rules.RulesScreen
 import fr.moxxie.prefixblock.ui.rules.editor.RuleEditorScreen
 import fr.moxxie.prefixblock.ui.settings.SettingsScreen
@@ -37,6 +39,7 @@ fun PrefixBlockNavHost(
                 onOpenWhitelist = {
                     navController.navigateToTopLevel(RulesRoute(showWhitelist = true), restoreState = false)
                 },
+                onOpenDetection = { navController.navigateToTopLevel(DetectionRoute) },
             )
         }
         composable<RulesRoute> { entry ->
@@ -51,11 +54,20 @@ fun PrefixBlockNavHost(
             RuleEditorScreen(
                 ruleId = route.ruleId.takeIf { it != RuleEditorRoute.NEW_RULE },
                 list = if (route.whitelist) RuleList.WHITELIST else RuleList.BLACKLIST,
+                prefill = route.prefill(),
                 onClose = { navController.popBackStack() },
             )
         }
         composable<HistoryRoute> { HistoryScreen() }
-        composable<DetectionRoute> { DetectionScreen() }
+        composable<DetectionRoute> {
+            DetectionScreen(
+                onCreateRule = { type, pattern, label ->
+                    navController.navigate(
+                        RuleEditorRoute(prefillType = type.name, prefillPattern = pattern, prefillLabel = label),
+                    )
+                },
+            )
+        }
         composable<SettingsRoute> { SettingsScreen() }
     }
 }
@@ -77,3 +89,15 @@ fun NavController.navigateToTopLevel(route: Any, restoreState: Boolean = true) {
 
 fun NavDestination?.isOnTopLevel(destination: TopLevelDestination): Boolean =
     this?.hierarchy?.any { it.hasRoute(destination.routeClass) } == true
+
+/** Règle proposée (par la détection) à pré-remplir dans l'éditeur, s'il y en a une. */
+private fun RuleEditorRoute.prefill(): RuleDraft? {
+    val type = RuleType.entries.firstOrNull { it.name == prefillType } ?: return null
+    val pattern = prefillPattern ?: return null
+    return RuleDraft(
+        list = if (whitelist) RuleList.WHITELIST else RuleList.BLACKLIST,
+        type = type,
+        input = pattern,
+        label = prefillLabel,
+    )
+}

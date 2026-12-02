@@ -1,5 +1,6 @@
 package fr.moxxie.prefixblock.data.history
 
+import fr.moxxie.prefixblock.data.db.PatternCount
 import fr.moxxie.prefixblock.rules.NormalizedNumber
 import fr.moxxie.prefixblock.rules.Rule
 import kotlinx.coroutines.flow.Flow
@@ -41,4 +42,13 @@ class FakeBlockedCallRepository(initial: List<BlockedCall> = emptyList()) : Bloc
     override suspend fun delete(id: Long) = calls.update { list -> list.filterNot { it.id == id } }
 
     override suspend fun deleteAll() = calls.update { emptyList() }
+
+    override fun observeTopPatterns(sinceMillis: Long, limit: Int): Flow<List<PatternCount>> =
+        calls.map { list ->
+            list.filter { it.timestamp >= sinceMillis }
+                .groupingBy { it.rulePattern to it.ruleType }.eachCount()
+                .map { (key, count) -> PatternCount(key.first, key.second, count) }
+                .sortedWith(compareByDescending<PatternCount> { it.count }.thenBy { it.pattern })
+                .take(limit)
+        }
 }

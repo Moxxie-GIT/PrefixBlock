@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import dagger.hilt.android.AndroidEntryPoint
+import fr.moxxie.prefixblock.data.detection.DetectionRepository
 import fr.moxxie.prefixblock.data.region.DefaultRegionProvider
 import fr.moxxie.prefixblock.data.rules.RuleDraft
 import fr.moxxie.prefixblock.data.rules.RuleRepository
@@ -19,6 +20,7 @@ import fr.moxxie.prefixblock.screening.IncomingCall
 import fr.moxxie.prefixblock.screening.ScreeningVerdict
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.time.Clock
 import javax.inject.Inject
 
 /**
@@ -31,8 +33,11 @@ import javax.inject.Inject
  * adb shell am broadcast $R.ADD_RULE --es list BLACKLIST --es type NUMBER --es pattern +590690123456
  * adb shell am broadcast $R.DELETE_RULE --el id 12
  * adb shell am broadcast $R.SCREEN --es number 00870773111632
+ * adb shell am broadcast $R.OBSERVE --es number +447700900123 --ei hoursAgo 5
+ * adb shell am broadcast $R.CLEAR_OBSERVED
  * ```
  * `SCREEN` passe le numéro dans la même chaîne de décision que le service, sans rien enregistrer.
+ * `OBSERVE` simule un appel inconnu qui a sonné (mode observation de la détection).
  */
 @AndroidEntryPoint
 class DebugCommandReceiver : BroadcastReceiver() {
@@ -41,6 +46,8 @@ class DebugCommandReceiver : BroadcastReceiver() {
     @Inject lateinit var screener: CallScreener
     @Inject lateinit var normalizer: PhoneNumberNormalizer
     @Inject lateinit var regionProvider: DefaultRegionProvider
+    @Inject lateinit var detection: DetectionRepository
+    @Inject lateinit var clock: Clock
     @Inject @ApplicationScope lateinit var appScope: CoroutineScope
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -94,6 +101,19 @@ class DebugCommandReceiver : BroadcastReceiver() {
                     "AUTORISÉ (${verdict.reason}${verdict.rule?.let { " : ${it.describe()}" } ?: ""})"
             }
             "$outcome | région=$region international=${normalized?.international} indicatif=${normalized?.countryCode}"
+        }
+
+        "OBSERVE" -> {
+            val raw = intent.required("number")
+            val number = requireNotNull(normalizer.normalize(raw, regionProvider.currentRegion())) { "numéro vide" }
+            val hoursAgo = intent.getIntExtra("hoursAgo", 0)
+            detection.recordAllowedCall(number, clock.millis() - hoursAgo * 3_600_000L)
+            "Observé : ${number.international ?: number.raw} (il y a $hoursAgo h)"
+        }
+
+        "CLEAR_OBSERVED" -> {
+            detection.clearObservedCalls()
+            "Appels observés effacés"
         }
 
         else -> "Action inconnue : ${intent.action}"

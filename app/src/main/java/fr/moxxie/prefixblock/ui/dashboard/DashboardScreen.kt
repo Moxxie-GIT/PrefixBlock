@@ -43,6 +43,7 @@ import fr.moxxie.prefixblock.rules.RuleType
 import fr.moxxie.prefixblock.ui.components.DisplayedCall
 import fr.moxxie.prefixblock.ui.components.SectionHeader
 import fr.moxxie.prefixblock.ui.components.appLocale
+import fr.moxxie.prefixblock.ui.components.appPluralStringResource
 import fr.moxxie.prefixblock.ui.components.formatCallTimeCompact
 import fr.moxxie.prefixblock.ui.components.labelRes
 import fr.moxxie.prefixblock.ui.components.rememberScreeningRoleRequest
@@ -52,6 +53,7 @@ import fr.moxxie.prefixblock.ui.theme.PrefixBlockTheme
 fun DashboardScreen(
     onOpenBlacklist: () -> Unit,
     onOpenWhitelist: () -> Unit,
+    onOpenDetection: () -> Unit,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -63,6 +65,7 @@ fun DashboardScreen(
         onConfigureProtection = requestScreeningRole,
         onOpenBlacklist = onOpenBlacklist,
         onOpenWhitelist = onOpenWhitelist,
+        onOpenDetection = onOpenDetection,
     )
 }
 
@@ -73,6 +76,7 @@ fun DashboardContent(
     onConfigureProtection: () -> Unit,
     onOpenBlacklist: () -> Unit,
     onOpenWhitelist: () -> Unit,
+    onOpenDetection: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -89,6 +93,9 @@ fun DashboardContent(
                     active = uiState.protectionActive,
                     onConfigure = onConfigureProtection,
                 )
+            }
+            if (uiState.activeAlerts > 0) {
+                item { AlertsCard(uiState.activeAlerts, onOpenDetection) }
             }
             item {
                 SectionHeader(stringResource(R.string.dashboard_blocked_calls))
@@ -200,6 +207,26 @@ private fun StatTile(value: Int, @StringRes label: Int, modifier: Modifier = Mod
     }
 }
 
+/** Comportements suspects repérés par la détection (« derniers appels suspects »). */
+@Composable
+private fun AlertsCard(count: Int, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        ListItem(
+            headlineContent = { Text(appPluralStringResource(R.plurals.dashboard_alerts, count, count)) },
+            supportingContent = { Text(stringResource(R.string.dashboard_alerts_body)) },
+            leadingContent = { Icon(painterResource(R.drawable.ic_radar), contentDescription = null) },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+    }
+}
+
 @Composable
 private fun RecentCallRow(displayed: DisplayedCall) {
     val call = displayed.call
@@ -232,7 +259,7 @@ private fun ShortcutCard(icon: Int, @StringRes title: Int, @StringRes body: Int,
 @Composable
 private fun DashboardInactivePreview() {
     PrefixBlockTheme {
-        DashboardContent(DashboardUiState(protectionActive = false), {}, {}, {})
+        DashboardContent(DashboardUiState(protectionActive = false), {}, {}, {}, {})
     }
 }
 
@@ -246,6 +273,7 @@ private fun DashboardActivePreview() {
                 blockedToday = 1,
                 blockedThisWeek = 4,
                 blockedThisMonth = 9,
+                activeAlerts = 2,
                 recentCalls = listOf(
                     DisplayedCall(
                         BlockedCall(1, System.currentTimeMillis(), "+870773111632", 870, 1, "+870", RuleType.PREFIX),
@@ -253,7 +281,7 @@ private fun DashboardActivePreview() {
                     ),
                 ),
             ),
-            {}, {}, {},
+            {}, {}, {}, {},
         )
     }
 }

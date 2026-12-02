@@ -45,8 +45,8 @@ class RuleEditorViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun editor(ruleId: Long? = null, list: fr.moxxie.prefixblock.rules.RuleList = BLACKLIST) =
-        RuleEditorViewModel(ruleId, list, repository, normalizer)
+    private fun editor(ruleId: Long? = null, list: fr.moxxie.prefixblock.rules.RuleList = BLACKLIST, prefill: RuleDraft? = null) =
+        RuleEditorViewModel(ruleId, list, prefill, repository, normalizer)
 
     private suspend fun existing(draft: RuleDraft) = (repository.addRule(draft) as SaveRuleResult.Saved).rule
 
@@ -152,6 +152,18 @@ class RuleEditorViewModelTest {
 
         assertTrue(viewModel.uiState.value.done)
         assertTrue(repository.getRules().isEmpty())
+    }
+
+    @Test
+    fun `rule proposed by the detection is pre-filled and validated`() {
+        val state = editor(prefill = RuleDraft(BLACKLIST, PREFIX, "+447700900", label = "Détection : numéros qui se suivent"))
+            .uiState.value
+        assertTrue(state.isNew)
+        assertEquals(PREFIX, state.type)
+        assertEquals("+447700900", state.input)
+        assertEquals("Détection : numéros qui se suivent", state.label)
+        assertEquals(44, state.coverage?.countryCode)
+        assertTrue("l'utilisateur n'a plus qu'à valider", state.canSave)
     }
 
     @Test

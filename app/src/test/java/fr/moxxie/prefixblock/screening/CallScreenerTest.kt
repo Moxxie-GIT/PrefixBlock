@@ -72,10 +72,9 @@ class CallScreenerTest {
     @Test
     fun `unknown origin without matching rule rings`() = runTest {
         seedDefaultRules()
-        assertEquals(
-            ScreeningVerdict.Allow(AllowReason.NO_MATCH),
-            screener(backgroundScope).screen(incoming("+447911123456")),
-        )
+        val verdict = screener(backgroundScope).screen(incoming("+447911123456")) as ScreeningVerdict.Allow
+        assertEquals(AllowReason.NO_MATCH, verdict.reason)
+        assertEquals("le numéro est transmis pour le mode observation", "+447911123456", verdict.number?.international)
     }
 
     @Test
@@ -107,7 +106,10 @@ class CallScreenerTest {
         repository.setEnabled(inmarsat.id, false)
         runCurrent() // le moteur en mémoire est recompilé à partir de la nouvelle liste
 
-        assertEquals(ScreeningVerdict.Allow(AllowReason.NO_MATCH), screener.screen(incoming("+870773111632")))
+        assertEquals(
+            AllowReason.NO_MATCH,
+            (screener.screen(incoming("+870773111632")) as ScreeningVerdict.Allow).reason,
+        )
     }
 
     @Test

@@ -18,7 +18,15 @@ data class IncomingCall(
 
 /** Décision envoyée à Telecom pour un appel. */
 sealed interface ScreeningVerdict {
-    data class Allow(val reason: AllowReason, val rule: Rule? = null) : ScreeningVerdict
+    /**
+     * @property number numéro normalisé quand une règle a été évaluée (raisons [AllowReason.WHITELISTED]
+     * et [AllowReason.NO_MATCH]) : sert au mode observation de la détection.
+     */
+    data class Allow(
+        val reason: AllowReason,
+        val rule: Rule? = null,
+        val number: NormalizedNumber? = null,
+    ) : ScreeningVerdict
     data class Block(val number: NormalizedNumber, val rule: Rule) : ScreeningVerdict
 }
 

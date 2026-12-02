@@ -50,6 +50,8 @@ MSYS_NO_PATHCONV=1 "$ADB" shell "am broadcast $R.SCREEN --es number '00870773111
 "$ADB" shell am broadcast $R.LIST_RULES
 "$ADB" shell am broadcast $R.ADD_RULE --es list BLACKLIST --es type NUMBER --es pattern +590690123456
 "$ADB" shell am broadcast $R.DELETE_RULE --el id 12
+"$ADB" shell am broadcast $R.OBSERVE --es number +447700900123 --ei hoursAgo 5   # appel inconnu simulé
+"$ADB" shell am broadcast $R.CLEAR_OBSERVED
 ```
 
 ## 3. Stack technique
@@ -84,6 +86,12 @@ Toute la logique de décision vit ici et se teste sur la JVM :
 - `DefaultRules` : configuration initiale (§8).
 - `RulesBackup` : codec du format d'export JSON v1 (§8). Les entrées mal formées sont ignorées
   et comptées.
+- `detection/CallPatternDetector` : alertes sur les appels qui ont sonné (7 jours).
+  - Appels répétés (même numéro).
+  - Numéros qui se suivent : même bloc de 1 000, préfixe proposé = début commun.
+  - Rafale d'une origine étrangère : indicatif pays, ou indicatif régional pour le +1. Le pays du
+    réseau en est exclu.
+  - Seuils selon `Sensitivity`.
 
 **`:app`** — package `fr.moxxie.prefixblock` :
 - `ui/` : écrans Compose + ViewModels. Convention : `XxxScreen` (avec état, récupère le
@@ -91,14 +99,20 @@ Toute la logique de décision vit ici et se teste sur la JVM :
   `ui/navigation/` (routes typées, barre de navigation), `ui/theme/`, `ui/components/`.
   `ui/rules/editor/` : éditeur plein écran (sans barre de navigation). Son ViewModel reçoit ses
   arguments par injection assistée Hilt (`hiltViewModel<VM, Factory>(creationCallback = …)`).
-- `data/db/` : Room (`rules`, `blocked_calls`). Règles par défaut insérées dans `onCreate` de la
-  base. Schéma exporté dans `app/schemas/` : **toute évolution passe par une migration**, jamais
-  de migration destructive (elle effacerait les règles de l'utilisateur).
+- `data/db/` : Room v2 (`rules`, `blocked_calls`, `observed_calls`, `dismissed_signals`). Règles par
+  défaut insérées dans `onCreate` de la base. Schéma exporté dans `app/schemas/` : **toute évolution
+  passe par une migration**, jamais de migration destructive (elle effacerait les règles de
+  l'utilisateur). v1 → v2 : `AutoMigration` (ajout de tables), vérifiée sur le S26 Ultra avec les
+  données réelles. Sauvegarder la base avant chaque migration (`adb exec-out run-as … cat databases/…`).
 - `data/rules/` : `RuleRepository` (toute saisie validée par `RuleValidator` ; doublons refusés).
 - `data/history/` : `BlockedCallRepository` (historique des appels rejetés : recherche, filtre, suppression).
 - `data/backup/` : export/import par le sélecteur de documents (sans permission de stockage).
   L'import **ajoute** seulement les règles absentes, validées comme une saisie manuelle.
-- `data/settings/` : réglages DataStore (couleurs dynamiques).
+- `data/settings/` : réglages DataStore (couleurs dynamiques ; observation et sensibilité de la détection).
+- `data/detection/` :
+  - `DetectionRepository` : appels observés, gardés 7 jours, et alertes ignorées.
+  - `ActiveSignals` (`SignalRepository`) : alertes à montrer, sauf celles ignorées jusqu'au prochain
+    appel et celles que les règles traitent déjà.
 - `data/region/` (pays du réseau pour la normalisation), `data/role/` (rôle de filtrage).
 - `di/` : modules Hilt ; `@ApplicationScope` = portée de coroutines du processus.
 - `screening/` : filtrage.
@@ -106,6 +120,8 @@ Toute la logique de décision vit ici et se teste sur la JVM :
   - `FailOpenScreening` : une seule réponse, autorisation si erreur ou au-delà de 2 s.
   - `CallScreener` : décision, sans Android.
   - `RuleEngineProvider` : moteur en mémoire, recompilé à chaque changement de règle.
+  - `CallObserver` : mode observation, appelé **après** la réponse à Telecom. Il note les appels
+    autorisés (aucune règle, ou préfixe de liste blanche), jamais les numéros autorisés un par un.
 - `app/src/debug/` : `DebugCommandReceiver` (commandes adb ci-dessus), absent de la release.
 
 Conventions :
@@ -197,6 +213,11 @@ Exemple : avec +1 en liste blanche et +1876 en liste noire, +1 876 … est bloqu
   ou préfixe en liste blanche. Aucune donnée superflue.
 - **Détection** (observation seulement) : nombreux numéros différents sur un même préfixe,
   appels répétés, séquences de numéros proches. Signale et propose une règle ; ne bloque jamais seule.
+  - **Le mode observation est actif par défaut** : il garde 7 jours les appels inconnus qui ont
+    sonné (numéro, date, indicatif), uniquement en local. Il est désactivable et ces données
+    peuvent être effacées.
+  - Une alerte ouvre l'éditeur pré-rempli ; c'est l'utilisateur qui enregistre.
+  - Les appels courts ne sont pas détectés : il faudrait `READ_CALL_LOG` (cf. §5).
 - **Statistiques** : bloqués aujourd'hui / cette semaine / ce mois-ci, préfixes les plus
   bloqués, derniers appels rejetés.
 - **Export/import JSON versionné** (phase 4). Format v1 retenu, typé pour distinguer numéro
@@ -226,8 +247,8 @@ Exemple : avec +1 en liste blanche et +1876 en liste noire, +1 876 … est bloqu
 | 1. Fondation | Projet, Gradle, MVVM, Navigation Compose, thème Material 3 | **Terminée** : build, tests, lint ; 5 écrans vérifiés sur le S26 Ultra (2026-11-24) |
 | 2. Moteur de règles | Module `:core:rules`, normalisation, Room, listes noire/blanche, moteur de priorité, tests | **Terminée** : 65 tests, lint ; sur le S26 Ultra, base créée avec les 8 règles par défaut, activation persistante après redémarrage (2026-11-24) |
 | 3. Filtrage | `CallScreeningService`, manifeste, demande du rôle, rejet, **test réel sur appareil** | **Terminée** : 89 tests, lint OK ; sur le S26 Ultra (2026-11-24), vrai appel rejeté sans sonnerie (l'appelant entend une sonnerie puis « occupé ») et appel autorisé qui sonne normalement |
-| 4. Interface complète | Accueil, gestion des règles, historique, paramètres, export/import | **Terminée** : 127 tests, lint OK. Vérifiée sur le S26 Ultra (2026-11-24) : éditeur (validation, pays couverts, ajout/modification/suppression), historique (recherche, filtre, autorisation directe), export/import, couleurs dynamiques. Dernier correctif lint (`LocalConfiguration`) non réinstallé |
-| 5. Détection | Répétitions, campagnes, statistiques, mode observation | À faire |
+| 4. Interface complète | Accueil, gestion des règles, historique, paramètres, export/import | **Terminée** : 127 tests, lint OK. Vérifiée sur le S26 Ultra (2026-11-24) : éditeur (validation, pays couverts, ajout/modification/suppression), historique (recherche, filtre, autorisation directe), export/import, couleurs dynamiques |
+| 5. Détection | Répétitions, campagnes, statistiques, mode observation | **Terminée** : 164 tests, lint OK. Vérifiée sur le S26 Ultra (2026-12-02) : migration v1 → v2 sans perte, 3 types d'alerte (campagne simulée), règle créée depuis une alerte, alerte ignorée, sensibilité, carte d'accueil. Vrai appel inconnu observé. Un vrai Wangiri +870 a été bloqué le 2026-12-01 |
 | 6. Finalisation | Tests, corrections, R8, optimisation, APK de release signé | À faire |
 
 Un commit par phase validée (demande de l'utilisateur).
