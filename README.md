@@ -34,6 +34,8 @@ appel de New York (+1 212) sonne.
 - Autorisés : +33 (France), +590 (Guadeloupe, Saint-Barthélemy, Saint-Martin), +1 (Amérique du
   Nord et Caraïbes).
 
+Ces numéros sont bloqués de base car la majorité des spams arrivant aux numéros dans les antilles sont ceux la.
+
 Les numéros masqués sont toujours autorisés. Samsung propose déjà leur blocage.
 
 ## Écrans
